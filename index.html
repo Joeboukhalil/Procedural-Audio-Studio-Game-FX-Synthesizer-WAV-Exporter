@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game FX Studio & WAV Exporter</title>
+    <style>
+        :root {
+            --bg-color: #0c0c0e;
+            --card-bg: #141419;
+            --accent-color: #00ea91;
+            --text-color: #ffffff;
+            --text-muted: #9aa0a6;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 40px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            margin: 0 0 10px 0;
+            font-size: 2.2rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--accent-color);
+            text-shadow: 0 0 15px rgba(0, 234, 145, 0.2);
+        }
+
+        p {
+            color: var(--text-muted);
+            margin-bottom: 40px;
+            text-align: center;
+            max-width: 600px;
+            font-size: 1rem;
+            line-height: 1.5;
+        }
+
+        .section-title {
+            width: 100%;
+            max-width: 1200px;
+            margin: 30px 0 15px 0;
+            font-size: 1.2rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--text-muted);
+            border-left: 4px solid var(--accent-color);
+            padding-left: 10px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+            max-width: 1200px;
+            width: 100%;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid #23232a;
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 15px;
+            transition: transform 0.2s, border-color 0.2s;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            border-color: #383845;
+        }
+
+        .card h3 {
+            margin: 0;
+            font-size: 1.15rem;
+            border-bottom: 1px solid #23232a;
+            padding-bottom: 10px;
+            color: #e2e8f0;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .control-group label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .control-group span {
+            font-family: monospace;
+            color: #e2e8f0;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--accent-color);
+            background: #23232a;
+            height: 6px;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+
+        .actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 5px;
+        }
+
+        button {
+            padding: 10px;
+            font-weight: bold;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            letter-spacing: 0.5px;
+            transition: filter 0.1s;
+        }
+
+        button:hover {
+            filter: brightness(1.15);
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .btn-preview {
+            background-color: #2563eb;
+            color: white;
+        }
+
+        .btn-download {
+            background-color: var(--accent-color);
+            color: #0b0b0d;
+        }
+
+        /* Specific style for holding to loop automatic rifle */
+        .btn-loop {
+            grid-column: span 2;
+            background-color: #dc2626;
+            color: white;
+        }
+        .btn-loop.firing {
+            animation: pulse 0.1s infinite alternate;
+        }
+        @keyframes pulse {
+            from { filter: brightness(1); }
+            to { filter: brightness(1.4); }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Game FX Studio & Downloader</h1>
+    <p>Procedurally customize your weapon sound profiles, preview variations instantly, and render them down directly into 16-bit PCM WAV assets for your game engine.</p>
+
+    <div class="section-title">Weapons & Ballistics</div>
+    <div class="grid">
+        <div class="card">
+            <h3>Pistol</h3>
+            <div class="control-group">
+                <label>Powder Thump: <span id="val-pistol-f">300 Hz</span></label>
+                <input type="range" id="pistol-f" min="150" max="800" value="300" oninput="updateLabel('pistol-f', this.value, ' Hz')">
+            </div>
+            <div class="control-group">
+                <label>Chamber Decay: <span id="val-pistol-d">0.08s</span></label>
+                <input type="range" id="pistol-d" min="0.04" max="0.25" step="0.01" value="0.08" oninput="updateLabel('pistol-d', this.value, 's')">
+            </div>
+            <div class="actions">
+                <button class="btn-preview" onclick="preview('pistol')">Preview</button>
+                <button class="btn-download" onclick="downloadWAV('pistol')">Get WAV</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Rifle</h3>
+            <div class="control-group">
+                <label>Caliber Freq: <span id="val-rifle-f">180 Hz</span></label>
+                <input type="range" id="rifle-f" min="100" max="500" value="180" oninput="updateLabel('rifle-f', this.value, ' Hz')">
+            </div>
+            <div class="control-group">
+                <label>Barrel Ring: <span id="val-rifle-d">0.15s</span></label>
+                <input type="range" id="rifle-d" min="0.08" max="0.4" step="0.01" value="0.15" oninput="updateLabel('rifle-d', this.value, 's')">
+            </div>
+            <div class="actions">
+                <button class="btn-preview" onclick="preview('rifle')">Preview</button>
+                <button class="btn-download" onclick="downloadWAV('rifle')">Get WAV</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Shotgun</h3>
+            <div class="control-group">
+                <label>Blast Weight: <span id="val-shotgun-f">120 Hz</span></label>
+                <input type="range" id="shotgun-f" min="60" max="350" value="120" oninput="updateLabel('shotgun-f', this.value, ' Hz')">
+            </div>
+            <div class="control-group">
+                <label>Pellet Scatter: <span id="val-shotgun-d">0.25s</span></label>
+                <input type="range" id="shotgun-d" min="0.15" max="0.6" step="0.01" value="0.25" oninput="updateLabel('shotgun-d', this.value, 's')">
+            </div>
+            <div class="actions">
+                <button class="btn-preview" onclick="preview('shotgun')">Preview</button>
+                <button class="btn-download" onclick="downloadWAV('shotgun')">Get WAV</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Automatic Rifle</h3>
+            <div class="control-group">
+                <label>Cycle Pitch: <span id="val-auto-f">200 Hz</span></label>
+                <input type="range" id="auto-f" min="120" max="450" value="200" oninput="updateLabel('auto-f', this.value, ' Hz')">
+            </div>
+            <div class="control-group">
+                <label>Burst Duration: <span id="val-auto-d">0.12s</span></label>
+                <input type="range" id="auto-d" min="0.06" max="0.3" step="0.01" value="0.12" oninput="updateLabel('auto-d', this.value, 's')">
+            </div>
+            <div class="actions">
+                <button class="btn-preview" onclick="preview('auto')">Single Fire</button>
+                <button class="btn-download" onclick="downloadWAV('auto')">Get WAV</button>
+                <button class="btn-loop" id="autoButton" onmousedown="startAuto()" onmouseup="stopAuto()" onmouseleave="stopAuto()">Hold to Loop</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Sniper (Light)</h3>
+            <div class="control-group">
+                <label>Crack Freq: <span id="val-snipel-f">1200 Hz</span></label>
+                <input type="range" id="snipel-f" min="900" max="2000" value="1200" oninput="updateLabel('snipel-f', this.value, ' Hz')">
+            </div>
+            <div class="control-group">
+                <label>Tail Decay: <span id="val-snipel-d">0.40s</span></label>
+                <input type="range" id="snipel-d" min="0.2" max="0.8" step="0.05" value="0.40" oninput="updateLabel('snipel-d', this.value, 's')">
+            </div>
+            <div class="actions">
+                <button class="btn-preview" onclick="preview('snipel')">Preview</button>
+                <button class="btn-download" onclick="downloadWAV('snipel')">Get WAV</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Sniper (Heavy)</h3>
+            <div class="control-group">
+                <label>Boom Freq: <span id="val-snipeh-f">600 Hz</span></label>
+                <input type="range" id="snipeh-f" min="300" max="900" value="600" oninput="updateLabel('snipeh-f', this.value, ' Hz')">
+            </div>
+            <div class="control-group">
+                <label>Chamber Echo: <span id="val-snipeh-d">0.60s</span></label>
+                <input type="range" id="snipeh-d" min="0.3" max="1.2" step="0.05" value="0.60" oninput="updateLabel('snipeh-d', this.value, 's')">
+            </div>
+            <div class="actions">
+                <button class="btn-preview" onclick="preview('snipeh')">Preview</button>
+                <button class="btn-download" onclick="downloadWAV('snipeh')">Get WAV</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Sniper (Plasma)</h3>
+            <div class="control-group">
+                <label>Core Charge: <span id="val-snipep-f">2200 Hz</span></label>
+                <input type="range" id="snipep-f" min="1200" max="3500" value="2200" oninput="updateLabel('snipep-f', this.value, ' Hz')">
+            </div>
+            <div class="control-group">
+                <label>Beam Dissipate: <span id="val-snipep-d">0.45s</span></label>
+                <input type="range" id="snipep-d" min="0.2" max="1.0" step="0.05" value="0.45" oninput="updateLabel('snipep-d', this.value, 's')">
+            </div>
+            <div class="actions">
+                <button class="btn-preview" onclick="preview('snipep')">Preview</button>
+                <button class="btn-download" onclick="downloadWAV('snipep')">Get WAV</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="section-title">Explosives & Artillery</div>
+    <div class="grid">
+        <div class="card">
+            <h3>Grenade Pin & Bounce</h3>
+            <div class="control-group">
+                <label>Pin Pull Pitch: <span id="val-grenade-f">3000 Hz</span></label>
+                <input type="range" id="grenade-f" min="1500" max="4500" value="3000" oninput="updateLabel('grenade-f', this.value, ' Hz')">
+            </div>
+            <div class="control-group">
+                <label>Floor Roll Latency: <span id="val-grenade-d">0.40s</span></label>
+                <input type="range" id="grenade-d" min="0.2" max="1.0" step="0.05" value="0.40" oninput="updateLabel('grenade-d', this.value, 's')">
+            </div>
+            <div class="actions">
+                <button class="btn-preview" onclick="preview('grenade')">Preview</button>
+                <button class="btn-download" onclick="downloadWAV('grenade')">Get WAV</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Detonated Explosion</h3>
+            <div class="control-group">
+                <label>Shockwave Sub: <span id="val-explosion-f">80 Hz</span></label>
+                <input type="range" id="explosion-f" min="40" max="200" value="80" oninput="updateLabel('explosion-f', this.value, ' Hz')">
+            </div>
+            <div class="control-group">
+                <label>Debris Ring Out: <span id="val-explosion-d">1.30s</span></label>
+                <input type="range" id="explosion-d" min="0.5" max="2.5" step="0.05" value="1.30" oninput="updateLabel('explosion-d', this.value, 's')">
+            </div>
+            <div class="actions">
+                <button class="btn-preview" onclick="preview('explosion')">Preview</button>
+                <button class="btn-download" onclick="downloadWAV('explosion')">Get WAV</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="section-title">Fun Arcade Elements</div>
+    <div class="grid">
+        <div class="card">
+            <h3>Sci-Fi Laser Gun</h3>
+            <div class="control-group">
+                <label>Start Beam Pitch: <span id="val-laser-f">1600 Hz</span></label>
+                <input type="range" id="laser-f" min="800" max="3000" value="1600" oninput="updateLabel('laser-f', this.value, ' Hz')">
+            </div>
+            <div class="control-group">
+                <label>Pulse Expansion: <span id="val-laser-d">0.25s</span></label>
+                <input type="range" id="laser-d" min="0.1" max="0.6" step="0.02" value="0.25" oninput="updateLabel('laser-d', this.value, 's')">
+            </div>
+            <div class="actions">
+                <button class="btn-preview" onclick="preview('laser')">Preview</button>
+                <button class="btn-download" onclick="downloadWAV('laser')">Get WAV</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Retro Arcade Jump</h3>
+            <div class="control-group">
+                <label>Base Spring: <span id="val-jump-f">150 Hz</span></label>
+                <input type="range" id="jump-f" min="80" max="350" value="150" oninput="updateLabel('jump-f', this.value, ' Hz')">
+            </div>
+            <div class="control-group">
+                <label>Ascent Airtime: <span id="val-jump-d">0.18s</span></label>
+                <input type="range" id="jump-d" min="0.1" max="0.5" step="0.01" value="0.18" oninput="updateLabel('jump-d', this.value, 's')">
+            </div>
+            <div class="actions">
+                <button class="btn-preview" onclick="preview('jump')">Preview</button>
+                <button class="btn-download" onclick="downloadWAV('jump')">Get WAV</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Level / Power Up</h3>
+            <div class="control-group">
+                <label>Arpeggio Start: <span id="val-powerup-f">220 Hz</span></label>
+                <input type="range" id="powerup-f" min="100" max="500" value="220" oninput="updateLabel('powerup-f', this.value, ' Hz')">
+            </div>
+            <div class="control-group">
+                <label>Staccato Speed: <span id="val-powerup-d">0.45s</span></label>
+                <input type="range" id="powerup-d" min="0.2" max="1.0" step="0.05" value="0.45" oninput="updateLabel('powerup-d', this.value, 's')">
+            </div>
+            <div class="actions">
+                <button class="btn-preview" onclick="preview('powerup')">Preview</button>
+                <button class="btn-download" onclick="downloadWAV('powerup')">Get WAV</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>8-Bit Coin Chime</h3>
+            <div class="control-group">
+                <label>Root Note Tonal: <span id="val-coin-f">980 Hz</span></label>
+                <input type="range" id="coin-f" min="600" max="1500" value="980" oninput="updateLabel('coin-f', this.value, ' Hz')">
+            </div>
+            <div class="control-group">
+                <label>Sustain Window: <span id="val-coin-d">0.30s</span></label>
+                <input type="range" id="coin-d" min="0.15" max="0.6" step="0.02" value="0.30" oninput="updateLabel('coin-d', this.value, 's')">
+            </div>
+            <div class="actions">
+                <button class="btn-preview" onclick="preview('coin')">Preview</button>
+                <button class="btn-download" onclick="downloadWAV('coin')">Get WAV</button>
+            </div>
+        </div>
+        
+             <h3>Convert your WebM recording to MP3 (Free & Browser-based)</h3>
+        <ul>
+  <li><a href="https://online-audio-converter.com/" target="_blank">Online Audio Converter</a></li>
+  <li><a href="https://cloudconvert.com/webm-to-mp3" target="_blank">CloudConvert WebM to MP3</a></li>
+  <li><a href="https://convertio.co/webm-mp3/" target="_blank">Convertio WebM to MP3</a></li>
+  <li><a href="https://audio.online-convert.com/convert-to-mp3" target="_blank">Audio Converter Online</a></li>
+</ul>
+        
+    </div>
+
+    <script>
+        let liveAudioCtx = null;
+
+        function updateLabel(id, val, unit) {
+            document.getElementById('val-' + id).innerText = val + unit;
+        }
+
+        function initLiveAudio() {
+            if (!liveAudioCtx) {
+                liveAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (liveAudioCtx.state === 'suspended') {
+                liveAudioCtx.resume();
+            }
+        }
+
+        // --- MATH SYNTHESIS ENGINE ---
+        // Generates identical sound properties whether targeted to dynamic audio cards or background storage targets
+        function buildAudioGraph(ctx, type, params) {
+            const now = ctx.currentTime;
+            
+            // Build procedural noise sample mapping
+            const sampleRate = ctx.sampleRate;
+            const bufferSize = sampleRate * Math.max(3.0, params.duration + 0.5);
+            const noiseBuffer = ctx.createBuffer(1, bufferSize, sampleRate);
+            const data = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = Math.random() * 2 - 1;
+            }
+            const noiseNode = ctx.createBufferSource();
+            noiseNode.buffer = noiseBuffer;
+
+            if (type === 'pistol') {
+                const noiseFilter = ctx.createBiquadFilter();
+                noiseFilter.type = 'bandpass';
+                noiseFilter.frequency.setValueAtTime(1000, now);
+
+                const noiseGain = ctx.createGain();
+                noiseGain.gain.setValueAtTime(0.5, now);
+                noiseGain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+
+                const osc = ctx.createOscillator();
+                const oscGain = ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(params.frequency, now);
+                osc.frequency.exponentialRampToValueAtTime(10, now + params.duration);
+
+                oscGain.gain.setValueAtTime(0.6, now);
+                oscGain.gain.exponentialRampToValueAtTime(0.01, now + params.duration);
+
+                noiseNode.connect(noiseFilter);
+                noiseFilter.connect(noiseGain);
+                noiseGain.connect(ctx.destination);
+
+                osc.connect(oscGain);
+                oscGain.connect(ctx.destination);
+
+                noiseNode.start(now); osc.start(now);
+                noiseNode.stop(now + params.duration + 0.1); osc.stop(now + params.duration + 0.1);
+
+            } else if (type === 'rifle' || type === 'auto') {
+                const noiseFilter = ctx.createBiquadFilter();
+                noiseFilter.type = 'bandpass';
+                noiseFilter.frequency.setValueAtTime(800, now);
+
+                const noiseGain = ctx.createGain();
+                noiseGain.gain.setValueAtTime(0.7, now);
+                noiseGain.gain.exponentialRampToValueAtTime(0.01, now + (params.duration * 0.8));
+
+                const osc = ctx.createOscillator();
+                const oscGain = ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(params.frequency, now);
+                osc.frequency.linearRampToValueAtTime(40, now + params.duration);
+
+                oscGain.gain.setValueAtTime(0.8, now);
+                oscGain.gain.exponentialRampToValueAtTime(0.01, now + params.duration);
+
+                noiseNode.connect(noiseFilter);
+                noiseFilter.connect(noiseGain);
+                noiseGain.connect(ctx.destination);
+
+                osc.connect(oscGain);
+                oscGain.connect(ctx.destination);
+
+                noiseNode.start(now); osc.start(now);
+                noiseNode.stop(now + params.duration + 0.1); osc.stop(now + params.duration + 0.1);
+
+            } else if (type === 'shotgun') {
+                for(let i = 0; i < 3; i++) {
+                    const delay = i * 0.015;
+                    const burstNoise = ctx.createBufferSource();
+                    burstNoise.buffer = noiseBuffer;
+                    
+                    const filter = ctx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(1200 - (i * 200), now + delay);
+
+                    const gain = ctx.createGain();
+                    gain.gain.setValueAtTime(0.5, now + delay);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + delay + params.duration - (i * 0.03));
+
+                    burstNoise.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(ctx.destination);
+                    burstNoise.start(now + delay);
+                    burstNoise.stop(now + delay + params.duration + 0.1);
+                }
+
+                const bassOsc = ctx.createOscillator();
+                const bassGain = ctx.createGain();
+                bassOsc.type = 'triangle';
+                bassOsc.frequency.setValueAtTime(params.frequency, now);
+                bassOsc.frequency.linearRampToValueAtTime(10, now + params.duration * 0.8);
+                
+                bassGain.gain.setValueAtTime(1.0, now);
+                bassGain.gain.exponentialRampToValueAtTime(0.01, now + params.duration * 0.8);
+
+                bassOsc.connect(bassGain);
+                bassGain.connect(ctx.destination);
+                bassOsc.start(now);
+                bassOsc.stop(now + params.duration);
+
+            } else if (type === 'snipel') { // Light Sniper
+                const noiseGain = ctx.createGain();
+                noiseGain.gain.setValueAtTime(0.1, now);
+                noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+
+                const osc = ctx.createOscillator();
+                const oscGain = ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(params.frequency, now);
+                osc.frequency.exponentialRampToValueAtTime(30, now + params.duration);
+
+                oscGain.gain.setValueAtTime(0.8, now);
+                oscGain.gain.exponentialRampToValueAtTime(0.001, now + params.duration);
+
+                noiseNode.connect(noiseGain);
+                noiseGain.connect(ctx.destination);
+                osc.connect(oscGain);
+                oscGain.connect(ctx.destination);
+                noiseNode.start(now); osc.start(now);
+                noiseNode.stop(now + params.duration + 0.1); osc.stop(now + params.duration + 0.1);
+
+            } else if (type === 'snipeh') { // Heavy Sniper
+                const noiseGain = ctx.createGain();
+                noiseGain.gain.setValueAtTime(0.4, now);
+                noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+
+                const osc = ctx.createOscillator();
+                const oscGain = ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(params.frequency, now);
+                osc.frequency.exponentialRampToValueAtTime(15, now + params.duration);
+
+                oscGain.gain.setValueAtTime(1.0, now);
+                oscGain.gain.exponentialRampToValueAtTime(0.001, now + params.duration);
+
+                noiseNode.connect(noiseGain);
+                noiseGain.connect(ctx.destination);
+                osc.connect(oscGain);
+                oscGain.connect(ctx.destination);
+                noiseNode.start(now); osc.start(now);
+                noiseNode.stop(now + params.duration + 0.1); osc.stop(now + params.duration + 0.1);
+
+            } else if (type === 'snipep') { // Plasma Sniper
+                const osc = ctx.createOscillator();
+                const oscGain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(params.frequency, now);
+                osc.frequency.exponentialRampToValueAtTime(40, now + params.duration);
+
+                oscGain.gain.setValueAtTime(0.9, now);
+                oscGain.gain.exponentialRampToValueAtTime(0.001, now + params.duration);
+
+                const dist = ctx.createBiquadFilter();
+                dist.type = 'peaking';
+                dist.frequency.setValueAtTime(250, now);
+                dist.Q.setValueAtTime(6, now);
+
+                osc.connect(dist);
+                dist.connect(oscGain);
+                oscGain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + params.duration + 0.1);
+
+            } else if (type === 'grenade') {
+                // Pin Pull
+                const pin = ctx.createOscillator();
+                const pinGain = ctx.createGain();
+                pin.type = 'triangle';
+                pin.frequency.setValueAtTime(params.frequency, now);
+                pin.frequency.linearRampToValueAtTime(params.frequency / 2, now + 0.05);
+                pinGain.gain.setValueAtTime(0.15, now);
+                pinGain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+                pin.connect(pinGain); pinGain.connect(ctx.destination);
+                pin.start(now); pin.stop(now + 0.07);
+
+                // Shell bounce
+                const bDelay = params.duration;
+                const bounce = ctx.createOscillator();
+                const bounceGain = ctx.createGain();
+                bounce.type = 'sine';
+                bounce.frequency.setValueAtTime(800, now + bDelay);
+                bounce.frequency.exponentialRampToValueAtTime(300, now + bDelay + 0.08);
+                bounceGain.gain.setValueAtTime(0.2, now + bDelay);
+                bounceGain.gain.exponentialRampToValueAtTime(0.001, now + bDelay + 0.08);
+                bounce.connect(bounceGain); bounceGain.connect(ctx.destination);
+                bounce.start(now + bDelay); bounce.stop(now + bDelay + 0.1);
+
+            } else if (type === 'explosion') {
+                const filter = ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(400, now);
+                filter.frequency.linearRampToValueAtTime(10, now + (params.duration * 0.6));
+
+                const gain = ctx.createGain();
+                gain.gain.setValueAtTime(1.5, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + params.duration);
+
+                const shockOsc = ctx.createOscillator();
+                const shockGain = ctx.createGain();
+                shockOsc.type = 'triangle';
+                shockOsc.frequency.setValueAtTime(params.frequency, now);
+                shockOsc.frequency.linearRampToValueAtTime(20, now + 0.3);
+
+                shockGain.gain.setValueAtTime(1.2, now);
+                shockGain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+
+                noiseNode.connect(filter);
+                filter.connect(gain);
+                gain.connect(ctx.destination);
+
+                shockOsc.connect(shockGain);
+                shockGain.connect(ctx.destination);
+
+                noiseNode.start(now); shockOsc.start(now);
+                noiseNode.stop(now + params.duration + 0.2); shockOsc.stop(now + 0.5);
+
+            } else if (type === 'laser') {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(params.frequency, now);
+                osc.frequency.exponentialRampToValueAtTime(60, now + params.duration);
+                
+                gain.gain.setValueAtTime(0.4, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + params.duration);
+                
+                osc.connect(gain); gain.connect(ctx.destination);
+                osc.start(now); osc.stop(now + params.duration + 0.1);
+
+            } else if (type === 'jump') {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(params.frequency, now);
+                osc.frequency.exponentialRampToValueAtTime(params.frequency * 3.5, now + params.duration);
+                
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + params.duration);
+                
+                osc.connect(gain); gain.connect(ctx.destination);
+                osc.start(now); osc.stop(now + params.duration + 0.1);
+
+            } else if (type === 'powerup') {
+                const notes = [1, 1.25, 1.5, 2]; // Major arpeggio structural ratios
+                const step = params.duration / 4;
+                notes.forEach((ratio, i) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(params.frequency * ratio, now + (i * step));
+                    
+                    gain.gain.setValueAtTime(0.2, now + (i * step));
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + (i * step) + step * 1.5);
+                    
+                    osc.connect(gain); gain.connect(ctx.destination);
+                    osc.start(now + (i * step));
+                    osc.stop(now + (i * step) + step * 2);
+                });
+
+            } else if (type === 'coin') {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'square';
+                
+                // Arpeggiated high chime split
+                osc.frequency.setValueAtTime(params.frequency, now);
+                osc.frequency.setValueAtTime(params.frequency * 1.3, now + 0.07);
+                
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + params.duration);
+                
+                osc.connect(gain); gain.connect(ctx.destination);
+                osc.start(now); osc.stop(now + params.duration + 0.1);
+            }
+        }
+
+        // --- RUNNING PREVIEW ---
+        function preview(type) {
+            initLiveAudio();
+            const params = {
+                frequency: parseFloat(document.getElementById(type + '-f').value),
+                duration: parseFloat(document.getElementById(type + '-d').value)
+            };
+            buildAudioGraph(liveAudioCtx, type, params);
+        }
+
+        // --- AUTOMATIC GUN FIRE INTERVAL LOOPER ---
+        let autoInterval = null;
+        function startAuto() {
+            initLiveAudio();
+            document.getElementById('autoButton').classList.add('firing');
+            const runFire = () => {
+                const params = {
+                    frequency: parseFloat(document.getElementById('auto-f').value),
+                    duration: parseFloat(document.getElementById('auto-d').value)
+                };
+                buildAudioGraph(liveAudioCtx, 'auto', params);
+            };
+            runFire();
+            autoInterval = setInterval(runFire, 130);
+        }
+
+        function stopAuto() {
+            clearInterval(autoInterval);
+            document.getElementById('autoButton').classList.remove('firing');
+        }
+
+        // --- OFFLINE RENDERING & WAV EXPORTER ---
+        function downloadWAV(type) {
+            const sampleRate = 44100;
+            // Pad runtime space window dynamically to ensure full echoes render inside bounding box
+            const inputDur = parseFloat(document.getElementById(type + '-d').value);
+            const duration = type === 'grenade' ? inputDur + 1.0 : inputDur + 0.6;
+            
+            const offlineCtx = new OfflineAudioContext(1, sampleRate * duration, sampleRate);
+            const params = {
+                frequency: parseFloat(document.getElementById(type + '-f').value),
+                duration: inputDur
+            };
+
+            buildAudioGraph(offlineCtx, type, params);
+
+            offlineCtx.startRendering().then(renderedBuffer => {
+                const wavBlob = bufferToWav(renderedBuffer);
+                const url = URL.createObjectURL(wavBlob);
+                const anchor = document.createElement('a');
+                anchor.href = url;
+                anchor.download = `${type}_custom_fx.wav`;
+                anchor.click();
+                URL.revokeObjectURL(url);
+            });
+        }
+
+        // Binary 16-Bit Mono PCM RIFF File Format Layout Struct Encoder
+        function bufferToWav(buffer) {
+            const numOfChan = buffer.numberOfChannels,
+                length = buffer.length * 2 + 44,
+                bufferArr = new ArrayBuffer(length),
+                view = new DataView(bufferArr),
+                channels = [], 
+                sampleRate = buffer.sampleRate;
+            
+            let i, sample, offset = 0, pos = 0;
+            
+            setUint32(0x46464952); // "RIFF" Magic Marker Chunk Ident
+            setUint32(length - 8); // Size field specifier
+            setUint32(0x45564157); // "WAVE" format identifier payload
+            setUint32(0x20746d66); // "fmt " block subheader
+            setUint32(16);         // Struct frame size allocation
+            setUint16(1);          // Linear PCM format key code
+            setUint16(numOfChan);  // Channels count index value
+            setUint32(sampleRate); // Output rate frequency
+            setUint32(sampleRate * 2 * numOfChan); // Byte transport rate compute
+            setUint16(numOfChan * 2);              // Sample frame layout block size alignment
+            setUint16(16);                         // Native resolution bits thickness per element
+            setUint32(0x61746164);                 // "data" chunk framing block header
+            setUint32(length - pos - 4);           // Byte size parameter block length calculation
+
+            for (i = 0; i < buffer.numberOfChannels; i++) {
+                channels.push(buffer.getChannelData(i));
+            }
+            
+            while (pos < length) {
+                for (i = 0; i < numOfChan; i++) {
+                    sample = Math.max(-1, Math.min(1, channels[i][offset])); // Bounds clipping limiter safety
+                    sample = sample < 0 ? sample * 0x8000 : sample * 0x7FFF; // Scaled assignment translation map target
+                    view.setInt16(pos, sample, true);
+                    pos += 2;
+                }
+                offset++;
+            }
+
+            return new Blob([bufferArr], { type: 'audio/wav' });
+
+            function setUint16(data) { view.setUint16(pos, data, true); pos += 2; }
+            function setUint32(data) { view.setUint32(pos, data, true); pos += 4; }
+        }
+    </script>
+</body>
+</html>
